@@ -113,4 +113,4 @@ examples/
 ---
 ## 许可
 
-MIT（见 `LICENSE`）。
+[MIT + NO CLAUDE (MITNC-1.0)](LICENSE)
