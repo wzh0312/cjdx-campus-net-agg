@@ -42,7 +42,7 @@ UPASS_LEN=41       # 合法 upass 长度 = 32(hex md5) + 8(calg) + 1(pid)
 FORCE=0
 [ "$1" = "-f" ] && FORCE=1
 
-# 唯一出口：syslog，只允许 时间/状态/打码账号/WAN IP
+# 唯一出口：syslog，只允许 状态、重试次数和冷却时间
 log() { logger -t "$TAG" "$*" 2>/dev/null; }
 
 # 在线判定：任一 204 探测点返回 204 即视为通
@@ -93,24 +93,23 @@ if [ ${#H} -ne "$UPASS_LEN" ]; then
   log "WARN cred-badformat len=${#H} expect=${UPASS_LEN}"
   exit 1
 fi
-MASK=$(printf '%s' "$U" | cut -c1-2)
 
 # --- 2) WAN 是否有地址（只读检查，无地址则不做任何动作）---
 WANIP=$(ip -4 addr show wan 2>/dev/null | grep -o 'inet [0-9.]*' | cut -d' ' -f2)
 if [ -z "$WANIP" ]; then
-  log "WARN no-wan-ip user=${MASK}**"
+  log "WARN no-wan-ip"
   exit 0
 fi
 
 # --- 3) 已在线则直接收工（幂等，不重复认证）---
 if [ "$FORCE" != "1" ] && probe_online; then
-  log "ONLINE wan=${WANIP}"
+  log "ONLINE"
   exit 0
 fi
 
 # --- 4) 安全阀：必须是 Dr.COM 门户才动手 ---
 if [ "$FORCE" != "1" ] && ! detect_portal; then
-  log "WARN not-drcom-portal wan=${WANIP}"
+  log "WARN not-drcom-portal"
   exit 0
 fi
 
@@ -120,7 +119,7 @@ LAST=0
 [ -f "$STATE" ] && LAST=$(cat "$STATE" 2>/dev/null)
 case "$LAST" in ''|*[!0-9]*) LAST=0 ;; esac
 if [ "$FORCE" != "1" ] && [ $((NOW - LAST)) -lt "$COOLDOWN" ]; then
-  log "WARN cooldown remain=$((COOLDOWN - (NOW - LAST)))s wan=${WANIP}"
+  log "WARN cooldown remain=$((COOLDOWN - (NOW - LAST)))s"
   exit 0
 fi
 echo "$NOW" > "$STATE"
@@ -130,14 +129,14 @@ BODY="DDDDD=${U}&upass=${H}&R1=0&R2=1&para=00&0MKKey=123456&v6ip="
 
 n=1
 while [ "$n" -le "$MAX_ATTEMPTS" ]; do
-  curl -s -m "$CURL_TO" -o /dev/null -X POST "$PORTAL" --data "$BODY" >/dev/null 2>&1
+  printf '%s' "$BODY" | curl -s -m "$CURL_TO" -o /dev/null -X POST "$PORTAL" --data @- >/dev/null 2>&1
   sleep 3
   if probe_online; then
-    log "LOGIN_SUCCESS attempt=${n} user=${MASK}** wan=${WANIP}"
+    log "LOGIN_SUCCESS attempt=${n}"
     exit 0
   fi
   n=$((n + 1))
 done
 
-log "LOGIN_FAIL attempts=${MAX_ATTEMPTS} user=${MASK}** wan=${WANIP}"
+log "LOGIN_FAIL attempts=${MAX_ATTEMPTS}"
 exit 1

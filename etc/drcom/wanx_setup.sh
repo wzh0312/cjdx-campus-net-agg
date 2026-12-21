@@ -64,7 +64,7 @@ ensure_line() {
         CUR=$(cat /sys/class/net/$IF/address 2>/dev/null)
         if [ "$CUR" != "$MAC" ]; then
           ip link set "$IF" address "$MAC" 2>/dev/null \
-            && logger -t $TAG "$NAME mac-set $MAC if=$IF"
+            && logger -t $TAG "$NAME mac-set if=$IF"
         fi
       fi
       ;;
@@ -80,9 +80,9 @@ ensure_line() {
           # 真实物理口改 MAC 需要先 down，否则部分驱动（mt7530 DSA）会拒绝
           ip link set "$IF" down 2>/dev/null
           if ip link set "$IF" address "$MAC" 2>/dev/null; then
-            logger -t $TAG "$NAME mac-set $MAC if=$IF type=physical"
+            logger -t $TAG "$NAME mac-set if=$IF type=physical"
           else
-            logger -t $TAG "$NAME ERROR mac-set-failed $MAC if=$IF"
+            logger -t $TAG "$NAME ERROR mac-set-failed if=$IF"
           fi
         fi
       fi

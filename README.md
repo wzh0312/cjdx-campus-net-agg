@@ -1,4 +1,4 @@
-# 长江大学东校区 · 通过路由器进行网络聚合的一种方法
+# ImmortalWrt 校园网多线路负载均衡
 
 > 在 BT-R320 / ImmortalWrt 上，把多条校园网线路（多个 Dr.COM 账号的有线口 + 一条以无线 STA
 > 方式接入的校园 WiFi）聚合成一个逻辑出口，做基于连接的负载均衡与逐线认证。
@@ -90,6 +90,7 @@ examples/
 
 | 占位符 | 含义 |
 |---|---|
+| `192.0.2.0/24` | 文档示例网段，部署前将 `lb_nat.nft` 里的所有示例网段替换为实际 LAN 网段 |
 | `PORTAL_HOST` | 校园 Dr.COM 门户服务器地址 |
 | `WIRED_GATEWAY` | 有线线路的默认网关（仅作 DHCP 未下发网关时的回退） |
 | `CAMPUS_SSID` / `CAMPUS_SSID_5G` | 校园无线 SSID |

@@ -67,7 +67,7 @@ handle_line() {
   if [ "$TBL" != "0" ]; then
     if ! ip rule show | grep -q "from $IP lookup $TBL"; then
       prev=$(cat "$ST" 2>/dev/null)
-      [ "$prev" != "NOROUTE" ] && log "$NAME ROUTE_NOT_READY ip=$IP table=$TBL"
+      [ "$prev" != "NOROUTE" ] && log "$NAME ROUTE_NOT_READY table=$TBL"
       echo "NOROUTE" > "$ST"
       return 1
     fi
@@ -76,7 +76,7 @@ handle_line() {
   # ===== 3) PORTAL_CHECK / VERIFY_204 =====
   if probe_online "$IP"; then
     prev=$(cat "$ST" 2>/dev/null)
-    [ "$prev" != "ONLINE" ] && log "$NAME ONLINE ip=$IP"
+    [ "$prev" != "ONLINE" ] && log "$NAME ONLINE"
     echo "ONLINE" > "$ST"
     return 0
   fi
@@ -84,7 +84,7 @@ handle_line() {
   # ===== 4) 安全阀：确认是 Dr.COM 门户才动手 =====
   if ! detect_portal "$IP"; then
     prev=$(cat "$ST" 2>/dev/null)
-    [ "$prev" != "NOPORTAL" ] && log "$NAME WARN not-drcom-portal ip=$IP"
+    [ "$prev" != "NOPORTAL" ] && log "$NAME WARN not-drcom-portal"
     echo "NOPORTAL" > "$ST"
     return 1
   fi
@@ -95,7 +95,7 @@ handle_line() {
   [ -f "$LASTF" ] && LAST=$(cat "$LASTF" 2>/dev/null)
   case "$LAST" in ''|*[!0-9]*) LAST=0 ;; esac
   if [ $((NOW - LAST)) -lt $COOLDOWN ]; then
-    log "$NAME WARN cooldown remain=$((COOLDOWN - (NOW - LAST)))s ip=$IP"
+    log "$NAME WARN cooldown remain=$((COOLDOWN - (NOW - LAST)))s"
     return 1
   fi
   echo "$NOW" > "$LASTF"
@@ -118,7 +118,6 @@ handle_line() {
     echo "NOCRED" > "$ST"
     return 1
   fi
-  MASK=$(printf '%s' "$U" | cut -c1-2)
 
   # ===== 7) LOGIN（GET 存 cookie -> 带浏览器头 POST，源绑定）=====
   CK=$SDIR/ck-$NAME.txt
@@ -140,7 +139,7 @@ handle_line() {
     if probe_online "$IP"; then
       rm -f "$CK"
       unset BODY
-      log "$NAME LOGIN_SUCCESS attempt=$n user=${MASK}** ip=$IP"
+      log "$NAME LOGIN_SUCCESS attempt=$n"
       echo "ONLINE" > "$ST"
       return 0
     fi
@@ -149,7 +148,7 @@ handle_line() {
 
   unset BODY
   rm -f "$CK"
-  log "$NAME LOGIN_FAIL attempts=$MAX_ATTEMPTS user=${MASK}** ip=$IP"
+  log "$NAME LOGIN_FAIL attempts=$MAX_ATTEMPTS"
   echo "OFFLINE" > "$ST"
   return 1
 }

@@ -81,7 +81,7 @@ case "$1" in
       ip rule add pref "$PREF" from "$ip" lookup "$TBL"
     fi
 
-    logger -t $TAG "$IFACE READY ip=$ip gw=${router:-none} table=$TBL pref=$PREF"
+    logger -t $TAG "$IFACE READY table=$TBL pref=$PREF"
     ;;
 
   leasefail|nak)
